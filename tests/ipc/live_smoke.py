@@ -26,7 +26,7 @@ def wait_until_ready(timeout_s=120):
     last = None
     while time.time() < deadline:
         try:
-            kicad = KiCad()
+            kicad = KiCad(timeout_ms=30000)  # same as the plugin's API_TIMEOUT_MS
             return kicad, kicad.get_board()
         except Exception as exc:
             last = exc
@@ -62,8 +62,18 @@ def main():
         board, ViaType.VT_THROUGH, BoardLayer.BL_F_Cu, BoardLayer.BL_B_Cu, "GND",
         0.6, 0.3, 2.0, "Square", 0.0, 0.0,
     )
-    after = len(board.get_vias())
-    print("stitch     placed {}, grouped={}, board went from {} to {} vias".format(
+    # stitch() starts the zone refill without blocking, so KiCad answers "busy" for a while.
+    for _attempt in range(60):
+        try:
+            after = len(board.get_vias())
+            break
+        except Exception as exc:
+            if "busy" not in str(exc):
+                raise
+            time.sleep(1)
+    else:
+        raise SystemExit("KiCad stayed busy after stitching")
+    print("stitch    placed {}, grouped={}, board went from {} to {} vias".format(
         placed, grouped, before, after))
     assert placed > 0, "nothing was placed"
     assert after == before + placed, (before, after, placed)

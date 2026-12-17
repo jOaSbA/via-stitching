@@ -415,6 +415,17 @@ def test_stitch_itself_does_not_validate_drill_against_diameter():
     assert count > 0
 
 
+def test_kipy_unpacks_reference_points():
+    # KiCad 10.0.7+ returns these; a kipy without the mapping aborts the run (issue #22).
+    from google.protobuf.any_pb2 import Any
+    from kipy.board_types import unwrap
+    from kipy.proto.board import board_types_pb2
+
+    packed = Any()
+    packed.Pack(board_types_pb2.ReferencePoint())
+    assert type(unwrap(packed)).__name__ == "ReferencePoint"
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
